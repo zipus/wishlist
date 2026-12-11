@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 groups=defaultdict(list)
 ids={'Libros':'libros','Supervivencia y cómo se hacen las cosas':'supervivencia','Juegos y retos':'juegos','Selección Mensa':'mensa','Tecnología':'tecnologia','Para trastear':'maker','Experiencias':'experiencias','Ya tengo':'ya-tengo'}
-shops={'bertrand.pt':'Bertrand','triarchypress.net':'Triarchy Press','pasajeslibros.com':'Pasajes','agapea.com':'Agapea','abebooks.com':'AbeBooks','eu.xteink.com':'XTEINK EU','casadellibro.com':'Casa del Libro','fnac.es':'Fnac','marcialpons.es':'Marcial Pons','librospremisa.com':'Libros Premisa','penguinlibros.com':'Penguin Libros','press.princeton.edu':'Princeton University Press','thecynefin.co':'The Cynefin Co','arpaeditores.com':'Arpa','capitanswing.com':'Capitán Swing','editorialtenos.com':'Tenos','profiteditorial.com':'Profit Editorial','iberlibro.com':'IberLibro','link.springer.com':'Springer','ivorypress.com':'Ivorypress','elcorteingles.es':'El Corte Inglés','wwnorton.co.uk':'W. W. Norton','libreriale.es':'Librería Lé','wiley.com':'Wiley','libreriadesnivel.com':'Desnivel','zacatrus.es':'Zacatrus','numenora.com':'Numenora','miceliongames.com':'Micelion','dungeonmarvels.com':'Dungeon Marvels','arte9.com':'Arte9','planetongames.com':'Planeton Games','lacuevaroja.com':'La Cueva Roja','malditogames.com':'Maldito Games','emocionday.com':'Emocionday','abacus.coop':'Abacus','tienda.bricogeek.com':'BricoGeek'}
+shops={'aliexpress.com':'AliExpress · buscar kits','gibsonsgames.co.uk':'Gibsons','pixmania.com':'Pixmania','planetongames.com':'Planeton Games','chafaris.es':'Chafarís', 'generacionx.es':'Generación X','bertrand.pt':'Bertrand','triarchypress.net':'Triarchy Press','pasajeslibros.com':'Pasajes','agapea.com':'Agapea','abebooks.com':'AbeBooks','eu.xteink.com':'XTEINK EU','casadellibro.com':'Casa del Libro','fnac.es':'Fnac','marcialpons.es':'Marcial Pons','librospremisa.com':'Libros Premisa','penguinlibros.com':'Penguin Libros','press.princeton.edu':'Princeton University Press','thecynefin.co':'The Cynefin Co','arpaeditores.com':'Arpa','capitanswing.com':'Capitán Swing','editorialtenos.com':'Tenos','profiteditorial.com':'Profit Editorial','iberlibro.com':'IberLibro','link.springer.com':'Springer','ivorypress.com':'Ivorypress','elcorteingles.es':'El Corte Inglés','wwnorton.co.uk':'W. W. Norton','libreriale.es':'Librería Lé','wiley.com':'Wiley','libreriadesnivel.com':'Desnivel','zacatrus.es':'Zacatrus','numenora.com':'Numenora','miceliongames.com':'Micelion','dungeonmarvels.com':'Dungeon Marvels','arte9.com':'Arte9','planetongames.com':'Planeton Games','lacuevaroja.com':'La Cueva Roja','malditogames.com':'Maldito Games','emocionday.com':'Emocionday','abacus.coop':'Abacus','tienda.bricogeek.com':'BricoGeek'}
 mensa26='https://mensa.es/seleccion-mensa-ingenio/'
 mensa25=mensa26+'seleccion-mensa-ingenio-2025/'
 def safe(u):
@@ -21,7 +21,7 @@ meta={row[0]:row[1:] for row in csv.reader(Path('metadata.tsv').open(),delimiter
 for row in csv.reader(Path('regalos.tsv').open(),delimiter='|'):
     if not row: continue
     c,n,d,lo,hi,url,b,isbn,extra=(row+['']*9)[:9]
-    isbn2,extra2,cover=(meta.get(n,[])+['']*3)[:3]
+    isbn2,extra2,cover,caption=(meta.get(n,[])+['']*4)[:4]
     isbn=isbn or isbn2
     extra=extra or extra2
     assert c in ids and (not lo and not hi or 0<int(lo)<=int(hi)),row
@@ -44,8 +44,15 @@ for row in csv.reader(Path('regalos.tsv').open(),delimiter='|'):
     if cover:
         assert safe(cover)
         img=f'<img class="cover" src="{E(cover)}" alt="" width="90" height="126" decoding="async" loading="lazy" referrerpolicy="no-referrer">'
+    isbook=c in ('Libros','Supervivencia y cómo se hacen las cosas','Ya tengo')
+    if img and not isbook:
+        figcaption=f'<figcaption>{E(caption)}</figcaption>' if caption else ''
+        img=f'<figure class="gift-photo">{img}{figcaption}</figure>'
+    if not img and n.startswith('Mind Menders'):
+        img='<div class="photo-pending">Foto pendiente de confirmar</div>'
     detail=f'<p class="isbn">ISBN {E(isbn)}{(" · portada de referencia" if owned else "")}</p>' if isbn else ''
-    groups[c].append(f'<article data-min="{lo}" data-max="{hi}"><div class="topline"><span class="price">{price}</span>{tag}</div><div class="cardbody">{img}<div><h3>{E(n)}</h3><p>{E(d)}</p>{detail}{source}</div></div>'+('<div class="shops">'+''.join(links)+'</div>' if links else '')+'</article>')
+    kind=' book-card' if isbook else ' product-card'
+    groups[c].append(f'<article class="{kind.strip()}" data-min="{lo}" data-max="{hi}"><div class="topline"><span class="price">{price}</span>{tag}</div><div class="cardbody">{img}<div><h3>{E(n)}</h3><p>{E(d)}</p>{detail}{source}</div></div>'+('<div class="shops">'+''.join(links)+'</div>' if links else '')+'</article>')
 nav=''.join(f'<a href="#{ids[c]}">{c if c!="Supervivencia y cómo se hacen las cosas" else "Supervivencia y tecnología cotidiana"}</a>' for c in ids if c in groups)
 sections=[]
 for i,(c,k) in enumerate(ids.items(),1):
